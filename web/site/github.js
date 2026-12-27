@@ -30,10 +30,11 @@ export async function list(repo, wanted, signal) {
   const response = await fetch(`https://api.github.com/repos/${repo}/git/trees/HEAD?recursive=1`, { signal });
   if (!response.ok) throw new Error(problem(response));
   const { tree, truncated } = await response.json();
-  const blobs = tree.filter((x) => x.type === "blob" && x.mode !== LINK && x.size <= MAX_BYTES).map((x) => x.path);
-  const keep = await wanted(blobs);
+  const blobs = tree.filter((x) => x.type === "blob" && x.mode !== LINK && x.size <= MAX_BYTES);
+  const keep = await wanted(blobs.map((x) => x.path));
   const code = blobs.filter((_, i) => keep[i]);
-  return { paths: sample(code), total: code.length, truncated };
+  const files = sample(code).sort((a, b) => b.size - a.size);
+  return { files, total: code.length, truncated };
 }
 
 export async function download(repo, path, signal) {

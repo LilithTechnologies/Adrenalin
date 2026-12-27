@@ -2,7 +2,7 @@ import { download, list, parse } from "./github.js";
 import { pool } from "./pool.js";
 import { show } from "./result.js";
 
-const DOWNLOADS = 24;
+const DOWNLOADS = 48;
 const $ = (id) => document.getElementById(id);
 let ready;
 let current = new AbortController();
@@ -12,30 +12,35 @@ function view(name) {
   $("again").hidden = name !== "result";
 }
 
-function progress(done, total, now) {
-  const share = total ? (100 * done) / total : 0;
+function progress(done, total, now, share = 0) {
   $("count").textContent = total ? `${done} of ${total} files` : "";
   $("now").textContent = now;
   $("bar").firstElementChild.style.width = `${share}%`;
   $("bar").setAttribute("aria-valuenow", Math.round(share));
 }
 
-async function scan(repo, signal) {
-  progress(0, 0, "loading the model");
+function engine() {
   ready ??= pool().catch((e) => {
     ready = null;
     throw e;
   });
-  const workers = await ready;
+  return ready;
+}
+
+async function scan(repo, signal) {
+  progress(0, 0, "loading the model");
+  const workers = await engine();
   signal.throwIfAborted();
   progress(0, 0, "listing files");
-  const { paths, total, truncated } = await list(repo, (all) => workers.run("wanted", all), signal);
-  if (!paths.length) throw new Error("no code found in this repo.");
+  const { files, total, truncated } = await list(repo, (all) => workers.run("wanted", all), signal);
+  if (!files.length) throw new Error("no code found in this repo.");
 
-  const [read, sources, queue] = [[], new Map(), [...paths]];
-  let [done, lost] = [0, 0];
+  const [read, sources, queue] = [[], new Map(), [...files]];
+  const bytes = files.reduce((n, f) => n + f.size, 0);
+  let [done, lost, passed] = [0, 0, 0];
   const take = async () => {
-    for (let path; (path = queue.shift()) !== undefined; ) {
+    for (let file; (file = queue.shift()); ) {
+      const { path, size } = file;
       const source = await download(repo, path, signal).catch(() => null);
       signal.throwIfAborted();
       if (source) {
@@ -45,12 +50,13 @@ async function scan(repo, signal) {
         lost++;
       }
       signal.throwIfAborted();
-      progress(++done, paths.length, `reading ${path}`);
+      passed += size;
+      progress(++done, files.length, `reading ${path}`, (100 * passed) / (bytes || 1));
     }
   };
   await Promise.all(Array.from({ length: DOWNLOADS }, take));
   if (!sources.size) throw new Error("could not download the files. try again.");
-  progress(done, paths.length, "adding it up");
+  progress(done, files.length, "adding it up", 100);
   const report = await workers.run("judge", repo, read);
   if (!report.files.length) throw new Error("no code found in this repo.");
   return { report, sources, total, truncated, lost };
@@ -100,4 +106,5 @@ $("form").addEventListener("submit", (e) => {
   else location.hash = next;
 });
 addEventListener("hashchange", open);
+engine().catch(() => {});
 open();

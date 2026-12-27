@@ -21,9 +21,12 @@ async function get(file) {
   return Buffer.from(await response.arrayBuffer());
 }
 
-execFileSync("cargo", ["build", "--locked", "--release", "-p", "adrenalin-web", "--target", "wasm32-unknown-unknown", "--target-dir", "target/web"], {
-  cwd: root, stdio: "inherit", env: { ...process.env, RUSTFLAGS: "-C target-feature=+simd128" },
-});
+const engines = { adrenalin: "+simd128", "adrenalin-fused": "+simd128,+relaxed-simd" };
+for (const [name, features] of Object.entries(engines)) {
+  execFileSync("cargo", ["build", "--locked", "--release", "-p", "adrenalin-web", "--target", "wasm32-unknown-unknown", "--target-dir", `target/${name}`], {
+    cwd: root, stdio: "inherit", env: { ...process.env, RUSTFLAGS: `-C target-feature=${features}` },
+  });
+}
 const note = JSON.parse(await get("latest.json"));
 check(Buffer.from(note.body), note.signature);
 const release = JSON.parse(note.body);
@@ -34,6 +37,8 @@ check(model, release.signature);
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(`${root}/web/site`, out, { recursive: true });
-cpSync(`${root}/target/web/wasm32-unknown-unknown/release/adrenalin_web.wasm`, `${out}/adrenalin.wasm`);
+for (const name of Object.keys(engines)) {
+  cpSync(`${root}/target/${name}/wasm32-unknown-unknown/release/adrenalin_web.wasm`, `${out}/${name}.wasm`);
+}
 writeFileSync(`${out}/adrenalin.model`, model);
 console.log(`web/dist is ready, with model ${release.version}`);

@@ -1,4 +1,7 @@
-const MOST = 8;
+const MOST = 16;
+
+// a module that uses f32x4.relaxed_madd
+const FUSED = Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0, 1, 8, 1, 96, 3, 123, 123, 123, 1, 123, 3, 2, 1, 0, 10, 13, 1, 11, 0, 32, 0, 32, 1, 32, 2, 253, 133, 2, 11);
 
 class Member {
   waiting = new Map();
@@ -32,7 +35,7 @@ async function get(file) {
 }
 
 export async function pool() {
-  const [wasm, model] = await Promise.all(["adrenalin.wasm", "adrenalin.model"].map(get));
+  const [wasm, model] = await Promise.all([WebAssembly.validate(FUSED) ? "adrenalin-fused.wasm" : "adrenalin.wasm", "adrenalin.model"].map(get));
   const members = Array.from({ length: Math.min(navigator.hardwareConcurrency || 2, MOST) }, () => new Member());
   await Promise.all(members.map((m) => m.run("start", wasm, model)));
   return {

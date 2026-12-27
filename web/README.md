@@ -24,6 +24,8 @@ cargo build --release
 node web/check.mjs some/folder adrenalin.model target/release/adrenalin web/dist/adrenalin.wasm
 ```
 
+There are two builds of the engine. `adrenalin-fused.wasm` is faster and used wherever the browser supports relaxed SIMD.
+
 ## Good to know
 
 - Only public repos work. GitHub allows about 60 scans an hour from one address.
