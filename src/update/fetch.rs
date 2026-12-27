@@ -14,7 +14,9 @@ pub fn curl(url: &str, most: usize) -> Result<Vec<u8>> {
         .stdin(Stdio::null())
         .output()
         .context("cannot run curl")?;
-    ensure!(out.status.success(), "cannot fetch {url}: {}", String::from_utf8_lossy(&out.stderr).trim());
+    let said = String::from_utf8_lossy(&out.stderr);
+    ensure!(out.status.success() || !said.contains("404"), "nothing has been published at {url} yet");
+    ensure!(out.status.success(), "cannot fetch {url}: {}", said.trim());
     ensure!(out.stdout.len() <= most, "the download is larger than announced");
     Ok(out.stdout)
 }

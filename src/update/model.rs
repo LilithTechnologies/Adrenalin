@@ -23,7 +23,7 @@ pub struct Release {
 }
 
 pub fn step(store: &Store, key: &PublicKey, mode: Mode, fetch: Fetch) -> Result<Outcome> {
-    let release: Release = open(&fetch(&format!("{URL}/latest.json"), MAX_NOTE)?, key)?;
+    let release: Release = open(&fetch(&format!("{URL}/latest.json"), MAX_NOTE).context("no model to download")?, key)?;
     let state = store.state();
     let name = |version: u64| format!("model {version}");
     let outdated = store.model().is_some() && release.version <= state.version;
