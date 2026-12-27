@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="how much of a github repo did ai write?">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<title>adrenalin</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main>
+<header><a href="#">adrenalin</a><a href="#" id="again" class="dim" hidden>another repo</a></header>
+<section id="home">
+<h1>how much of a repo did ai write?</h1>
+<form id="form">
+<label for="repo" class="dim">github.com/</label>
+<input id="repo" placeholder="owner/repo" autocomplete="off" autocapitalize="off" spellcheck="false">
+<button>scan →</button>
+</form>
+<p id="problem" class="hot small" role="alert"></p>
+<p class="dim small">runs in your browser. your code goes nowhere.</p>
+</section>
+<section id="scan" hidden>
+<div class="ends"><span id="name"></span><span id="count" class="dim"></span></div>
+<div class="bar" id="bar" role="progressbar" aria-label="scanning" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+<p id="now" class="dim small"></p>
+</section>
+<section id="result" hidden></section>
+</main>
+</body>
+</html>
