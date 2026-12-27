@@ -1,5 +1,5 @@
 pub const PANEL: usize = 16;
-pub const ROWS: usize = 6;
+pub const ROWS: usize = if cfg!(target_arch = "wasm32") { 4 } else { 6 };
 
 /// out[i][0..PANEL] = sum over k of x[i][k] * p[k][0..PANEL], for M rows.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
@@ -39,6 +39,16 @@ unsafe fn dot_avx2<const M: usize>(x: &[f32], p: &[f32], out: &mut [[f32; PANEL]
 }
 
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+#[inline(always)]
+fn add_product(sum: std::arch::wasm32::v128, x: std::arch::wasm32::v128, y: std::arch::wasm32::v128) -> std::arch::wasm32::v128 {
+    use std::arch::wasm32::*;
+    #[cfg(target_feature = "relaxed-simd")]
+    return f32x4_relaxed_madd(x, y, sum);
+    #[cfg(not(target_feature = "relaxed-simd"))]
+    f32x4_add(sum, f32x4_mul(x, y))
+}
+
+#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 fn dot_wasm<const M: usize>(x: &[f32], p: &[f32], out: &mut [[f32; PANEL]; ROWS]) {
     use std::arch::wasm32::*;
     const HALF: usize = PANEL / 2;
@@ -53,8 +63,8 @@ fn dot_wasm<const M: usize>(x: &[f32], p: &[f32], out: &mut [[f32; PANEL]; ROWS]
                 let (a, b) = (v128_load(w.cast()), v128_load(w.add(4).cast()));
                 for (i, s) in acc.iter_mut().enumerate() {
                     let v = v128_load32_splat(x.as_ptr().add(i * n + k).cast());
-                    s[0] = f32x4_add(s[0], f32x4_mul(v, a));
-                    s[1] = f32x4_add(s[1], f32x4_mul(v, b));
+                    s[0] = add_product(s[0], v, a);
+                    s[1] = add_product(s[1], v, b);
                 }
             }
         }
