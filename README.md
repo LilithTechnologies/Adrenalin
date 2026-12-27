@@ -18,6 +18,12 @@ Windows, in PowerShell:
 
     irm https://raw.githubusercontent.com/LilithTechnologies/Adrenalin/master/install.ps1 | iex
 
+You get the newest stable release, or the newest canary build if there is no stable one
+yet. To pick canary yourself, add `--canary`:
+
+    curl -fsSL https://raw.githubusercontent.com/LilithTechnologies/Adrenalin/master/install.sh | sh -s -- --canary
+    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/LilithTechnologies/Adrenalin/master/install.ps1))) --canary
+
 No admin rights needed. To remove it, delete the file it says it installed, and the
 `adrenalin` folder in `~/.local/share`, `~/Library/Application Support` or `%LOCALAPPDATA%`.
 
