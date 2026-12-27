@@ -5,6 +5,11 @@
   --dim: #77736d;
   --line: #dcd8d2;
   --hot: #d2532a;
+  --one: #257de0;
+  --two: #00b894;
+  --three: #f2a600;
+  --four: #ee7fac;
+  --five: #6a4ce2;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -14,6 +19,11 @@
     --dim: #8f8a83;
     --line: #2f2c29;
     --hot: #f0764b;
+    --one: #338ced;
+    --two: #00a888;
+    --three: #d28e05;
+    --four: #e24d8b;
+    --five: #9887ef;
   }
 }
 
@@ -58,7 +68,25 @@ form button { color: var(--hot); white-space: nowrap; }
 
 .total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 24px; margin: 4px 0 8px; }
 .total b { color: var(--hot); font-size: 72px; font-weight: 400; line-height: 1.2; }
-.models { display: grid; grid-template-columns: 1fr auto; margin: 36px 0 44px; }
+h2 { margin: 48px 0 16px; font-size: 16px; font-weight: 400; color: var(--dim); }
+.split { display: flex; gap: 2px; height: 12px; margin: 28px 0 10px; }
+.key { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.key i, .list i { display: inline-block; width: 10px; height: 10px; margin-right: 8px; }
+.models { display: grid; grid-template-columns: 180px 1fr; gap: 40px; align-items: center; }
+.models svg { display: block; width: 180px; }
+.models path { stroke: var(--back); stroke-width: 1; }
+.list { display: grid; grid-template-columns: auto 1fr auto auto; gap: 2px 16px; align-items: center; }
+.list i { margin: 0; }
+i.ai { background: var(--hot); }
+i.unsure { background: var(--dim); }
+i.human { background: var(--line); }
+.slice1 { background: var(--one); fill: var(--one); }
+.slice2 { background: var(--two); fill: var(--two); }
+.slice3 { background: var(--three); fill: var(--three); }
+.slice4 { background: var(--four); fill: var(--four); }
+.slice5 { background: var(--five); fill: var(--five); }
+.rest1 { background: var(--dim); fill: var(--dim); }
+.rest2 { background: var(--line); fill: var(--line); }
 
 summary { display: grid; grid-template-columns: 20px 1fr 140px 52px; gap: 14px; align-items: center; padding: 7px 0; cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
@@ -82,4 +110,5 @@ footer { margin-top: 36px; }
   summary { grid-template-columns: 12px 1fr 48px; }
   summary .bar { display: none; }
   .code { margin-left: 0; }
+  .models { grid-template-columns: 1fr; gap: 24px; }
 }
