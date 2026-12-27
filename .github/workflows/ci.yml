@@ -4,6 +4,10 @@ on:
   pull_request:
     paths-ignore: ["**.md"]
   workflow_call:
+    inputs:
+      systems:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -18,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: ${{ fromJSON(inputs.systems || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
