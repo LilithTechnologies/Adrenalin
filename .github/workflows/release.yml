@@ -3,6 +3,7 @@ name: release
 on:
   push:
     branches: [master, canary]
+    paths-ignore: ["**.md"]
 
 permissions:
   contents: read
@@ -16,7 +17,7 @@ jobs:
 
   version:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
       key: ${{ steps.key.outputs.key }}
@@ -31,22 +32,14 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "${version:-nothing to release}" >> "$GITHUB_STEP_SUMMARY"
       - id: key
-        if: steps.version.outputs.version != ''
         env:
           SECRET: ${{ secrets.ADRENALIN_RELEASE_KEY }}
         run: |
-          if [ -z "$SECRET" ]; then
-            echo "::error::add the repository secret ADRENALIN_RELEASE_KEY, see RELEASING.md"
-            exit 1
-          fi
-          rustup toolchain install 1.99.1 --profile minimal && rustup default 1.99.1
-          printenv SECRET > "$RUNNER_TEMP/key"
-          key=$(cargo run -q --locked --example release -- public "$RUNNER_TEMP/key")
-          rm "$RUNNER_TEMP/key"
+          key=$(bash .github/sign.sh public)
           echo "key=$key" >> "$GITHUB_OUTPUT"
 
   build:
-    needs: [test, version]
+    needs: version
     if: needs.version.outputs.version != ''
     strategy:
       matrix:
@@ -54,17 +47,16 @@ jobs:
           - { target: x86_64-pc-windows-msvc, os: windows-latest, ext: .exe }
           - { target: x86_64-unknown-linux-musl, os: ubuntu-latest }
           - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm }
-          - { target: aarch64-apple-darwin, os: macos-latest }
-          - { target: x86_64-apple-darwin, os: macos-latest, cross: true }
+          - { target: aarch64-apple-darwin, also: x86_64-apple-darwin, os: macos-latest }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 10
     defaults:
       run:
         shell: bash
     env:
-      TARGET: ${{ matrix.target }}
+      CARGO_TERM_COLOR: always
+      TARGETS: ${{ matrix.target }} ${{ matrix.also }}
       EXT: ${{ matrix.ext }}
-      ADRENALIN_TARGET: ${{ matrix.target }}
       ADRENALIN_REPO: ${{ github.repository }}
       ADRENALIN_VERSION: ${{ needs.version.outputs.version }}
       ADRENALIN_PROGRAM_KEY: ${{ needs.version.outputs.key }}
@@ -72,23 +64,37 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup toolchain install 1.99.1 --profile minimal --target "$TARGET" && rustup default 1.99.1
+      - id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+            target
+          key: build-${{ matrix.target }}-${{ hashFiles('Cargo.lock', 'Cargo.toml') }}
+      - run: rustup target add $TARGETS
       - if: endsWith(matrix.target, 'musl')
-        run: sudo apt-get update && sudo apt-get install -y musl-tools
-      - run: cargo build --release --locked --target "$TARGET"
-      - run: mkdir dist && cp "target/$TARGET/release/adrenalin$EXT" "dist/adrenalin-$TARGET$EXT"
-      - if: ${{ !matrix.cross }}
-        run: test "$("dist/adrenalin-$TARGET$EXT" --version | tr -d '\r')" = "adrenalin $ADRENALIN_VERSION"
+        run: sudo apt-get install -y musl-tools || (sudo apt-get update && sudo apt-get install -y musl-tools)
+      - run: |
+          mkdir dist
+          for target in $TARGETS; do
+            ADRENALIN_TARGET=$target cargo build --release --locked --target "$target"
+            cp "target/$target/release/adrenalin$EXT" "dist/adrenalin-$target$EXT"
+          done
+      - run: test "$("dist/adrenalin-${{ matrix.target }}$EXT" --version | tr -d '\r')" = "adrenalin $ADRENALIN_VERSION"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.target }}
           path: dist/*
           if-no-files-found: error
+          compression-level: 1
+          retention-days: 1
+      - run: for target in $TARGETS; do cargo clean --locked --release --target "$target" -p adrenalin; done
 
   publish:
-    needs: [version, build]
+    needs: [test, version, build]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     permissions:
       contents: write
     env:
@@ -103,14 +109,7 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: sign
+      - run: bash .github/sign.sh program "$VERSION" dist
         env:
           SECRET: ${{ secrets.ADRENALIN_RELEASE_KEY }}
-        run: |
-          rustup toolchain install 1.99.1 --profile minimal && rustup default 1.99.1
-          printenv SECRET > "$RUNNER_TEMP/key"
-          cargo run -q --locked --example release -- program "$RUNNER_TEMP/key" "$VERSION" dist
-          rm "$RUNNER_TEMP/key"
-          echo "$VERSION" > dist/VERSION
-          (cd dist && sha256sum adrenalin-* > SHA256SUMS)
       - run: bash .github/publish.sh

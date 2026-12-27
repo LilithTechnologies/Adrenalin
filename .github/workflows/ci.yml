@@ -2,10 +2,16 @@ name: ci
 
 on:
   pull_request:
+    paths-ignore: ["**.md"]
   workflow_call:
 
 permissions:
   contents: read
+
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_TERM_COLOR: always
 
 jobs:
   test:
@@ -14,11 +20,19 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup toolchain install 1.99.1 --profile minimal --component clippy && rustup default 1.99.1
-      - run: cargo clippy --locked --all-targets -- -D warnings
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+            target
+          key: test-${{ matrix.os }}-${{ hashFiles('Cargo.lock', 'Cargo.toml') }}
       - run: cargo test --locked
+      - if: matrix.os == 'ubuntu-latest'
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo clean --locked -p adrenalin
