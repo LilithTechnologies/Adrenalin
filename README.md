@@ -40,6 +40,10 @@ A project always gets a range next to its percentage. The low end counts only th
 it is sure are AI. The high end also counts the lines it can't decide on. If the range is
 wide, believe the range and not the number in the middle.
 
+## In the browser
+
+There is also a small web page that scans public GitHub repos without installing anything. See [web](web/README.md).
+
 ## Please read this before accusing anyone
 
 It gets things wrong. Short, tidy files such as tests, examples and config look alike no
