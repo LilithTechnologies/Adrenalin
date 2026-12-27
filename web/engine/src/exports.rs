@@ -52,7 +52,7 @@ pub extern "C" fn wanted() -> bool {
 }
 
 #[no_mangle]
-pub extern "C" fn read() -> bool {
+pub extern "C" fn read_source() -> bool {
     call(|s, a, _| s.read(a))
 }
 

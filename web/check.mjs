@@ -13,7 +13,7 @@ const engine = await Engine.start(readFileSync(wasm), readFileSync(model));
 const paths = walk(root).map((p) => relative(root, p).replaceAll("\\", "/"));
 const keep = engine.json("wanted", JSON.stringify(paths));
 const start = performance.now();
-for (const p of paths.filter((_, i) => keep[i])) engine.call("add", p, engine.call("read", readFileSync(join(root, p))));
+for (const p of paths.filter((_, i) => keep[i])) engine.call("add", p, engine.call("read_source", readFileSync(join(root, p))));
 const ours = engine.json("judge", root);
 const seconds = (performance.now() - start) / 1000;
 const run = (threads) => {
