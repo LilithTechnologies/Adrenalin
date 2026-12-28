@@ -32,7 +32,13 @@ fn headline(out: &mut impl Write, r: &Report, style: &Style) -> Result<()> {
     writeln!(
         out, "  {}   {}   {}",
         key(Verdict::Ai, "█", "AI", lo), key(Verdict::Uncertain, "▓", "unsure", hi - lo), key(Verdict::Human, "░", "human", 100.0 - hi),
-    )
+    )?;
+    let judged: Vec<f32> = r.files.iter().filter_map(|f| f.whole_file_ai).collect();
+    if judged.len() > 1 {
+        let ai = judged.iter().filter(|&&p| p > 0.5).count();
+        writeln!(out, "\n  {} of {} files look AI-written as a whole", style.bold(number(ai)), number(judged.len()))?;
+    }
+    Ok(())
 }
 
 fn models(out: &mut impl Write, r: &Report, style: &Style) -> Result<()> {
