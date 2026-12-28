@@ -1,11 +1,17 @@
 use super::attribute::attribute;
 use super::report::{FileReport, LineReport, Segment, Tally, Verdict};
+use super::whole::whole_file;
+use crate::engine::Mat;
 use crate::model::{Model, Output};
 use std::collections::BTreeMap;
 
+fn ai_lines(post: &Mat) -> Vec<f32> {
+    (0..post.r).map(|i| (1.0 - post.row(i)[0]).clamp(0.0, 1.0)).collect()
+}
+
 pub fn report_file(model: &Model, prior: &[f32], code: &[bool], out: &Output, shown: String, per_line: bool) -> FileReport {
     let post = model.posterior(out, prior);
-    let ai: Vec<f32> = (0..post.r).map(|i| (1.0 - post.row(i)[0]).clamp(0.0, 1.0)).collect();
+    let ai = ai_lines(&post);
     let verdict: Vec<Verdict> = ai.iter().zip(code).map(|(&p, &c)| match () {
         _ if !c => Verdict::Blank,
         _ if p > model.cal.ai_above => Verdict::Ai,
@@ -53,5 +59,6 @@ pub fn report_file(model: &Model, prior: &[f32], code: &[bool], out: &Output, sh
         line: i + 1, ai_probability: ai[i], verdict: verdict[i], author: author[i].take(),
     }).collect());
     let (ai_percent, ai_percent_range) = tally.percent();
-    FileReport { path: shown, code_lines: tally.code, ai_percent, ai_percent_range, whole_file_ai: out.verdict.map(|v| 1.0 / (1.0 + (-v).exp())), models, segments, lines, tally }
+    let whole_file_ai = out.verdict.map(|v| whole_file(model.cal.file, &ai_lines(&model.posterior(out, &model.prior())), code, v));
+    FileReport { path: shown, code_lines: tally.code, ai_percent, ai_percent_range, whole_file_ai, models, segments, lines, tally }
 }

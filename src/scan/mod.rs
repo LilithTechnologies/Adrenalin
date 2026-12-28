@@ -3,6 +3,9 @@ mod attribute;
 mod collect;
 mod file;
 mod report;
+#[cfg(test)]
+mod tests;
+mod whole;
 
 pub use analyse::analyse;
 pub use collect::collect;

@@ -28,6 +28,8 @@ pub struct Calibration {
     pub human_below: f32,
     #[serde(default = "default_pooling")]
     pub pooling: f32,
+    #[serde(default)]
+    pub file: Option<[f32; 3]>,
 }
 
 fn default_pooling() -> f32 {
