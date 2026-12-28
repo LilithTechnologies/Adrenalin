@@ -7,6 +7,8 @@ const MAX_BYTES: u64 = 1_000_000;
 const WINDOW: usize = 1024;
 const CONTEXT: usize = 128;
 
+pub type Read = (Vec<bool>, Output);
+
 pub fn analyse(model: &Model, lines: &[&[u8]]) -> (Vec<bool>, Output) {
     let n = lines.len();
     let (mut code, mut ev, mut hz) = (Vec::with_capacity(n), Vec::new(), Vec::with_capacity(n));
@@ -31,15 +33,21 @@ pub fn analyse(model: &Model, lines: &[&[u8]]) -> (Vec<bool>, Output) {
     (code, Output { evidence: Mat { r: n, c, v: ev }, hazard: hz, verdict: whole.map(|v: f32| v / weight.max(1.0)) })
 }
 
-pub fn read_file(model: &Model, path: &Path) -> Option<(Vec<bool>, Output)> {
-    if std::fs::metadata(path).ok()?.len() > MAX_BYTES {
+pub fn read(model: &Model, src: &[u8]) -> Option<Read> {
+    if src.len() as u64 > MAX_BYTES {
         return None;
     }
-    let src = std::fs::read(path).ok()?;
-    let lines = split_lines(&src);
+    let lines = split_lines(src);
     if src.contains(&0) || lines.is_empty() || src.len() / lines.len() > 400 {
         return None;
     }
     let (code, out) = analyse(model, &lines);
     code.contains(&true).then_some((code, out))
+}
+
+pub fn read_file(model: &Model, path: &Path) -> Option<Read> {
+    if std::fs::metadata(path).ok()?.len() > MAX_BYTES {
+        return None;
+    }
+    read(model, &std::fs::read(path).ok()?)
 }

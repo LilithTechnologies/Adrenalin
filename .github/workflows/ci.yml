@@ -36,7 +36,13 @@ jobs:
             ~/.cargo/registry/index
             target
           key: test-${{ matrix.os }}-${{ hashFiles('Cargo.lock', 'Cargo.toml') }}
-      - run: cargo test --locked
+      - run: cargo test --locked --workspace
       - if: matrix.os == 'ubuntu-latest'
-        run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo clean --locked -p adrenalin
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - if: matrix.os == 'ubuntu-latest'
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo clippy --locked -p adrenalin-web --target wasm32-unknown-unknown -- -D warnings
+        env:
+          RUSTFLAGS: -C target-feature=+simd128
+      - run: cargo clean --locked -p adrenalin -p adrenalin-web

@@ -3,3 +3,4 @@
 *.model
 *.key
 *.pdb
+/web/dist

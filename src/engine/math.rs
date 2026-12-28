@@ -1,7 +1,8 @@
 #[inline(always)]
 pub fn exp(x: f32) -> f32 {
     const MAGIC: f32 = 12582912.0; // 1.5 * 2^23
-    let x = x.max(-87.0).min(88.0);
+    let x = if x > -87.0 { x } else { -87.0 };
+    let x = if x < 88.0 { x } else { 88.0 };
     let m = x * std::f32::consts::LOG2_E + MAGIC;
     let n = m - MAGIC;
     let r = x - n * 0.693_359_4 + n * 2.121_944_4e-4;

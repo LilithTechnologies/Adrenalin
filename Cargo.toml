@@ -1,3 +1,6 @@
+[workspace]
+members = ["web/engine"]
+
 [package]
 name = "adrenalin"
 version = "0.1.0"
